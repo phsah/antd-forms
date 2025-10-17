@@ -1,13 +1,20 @@
+import { Route, Routes } from 'react-router'
 import './App.css'
-import {useEffect, useState} from "react";
-import axios from "axios";
-import type {IUserItem} from "./types/IUserItem";
-import RegisterForm from "./components/RegisterForm";
+import UsersListPage from './pages/users/UsersListPage'
+import UserRegisterPage from './pages/users/UserRegisterPage'
 
 function App() {
+
     return (
-        <RegisterForm />
-    );
+        <>
+            <Routes>
+                <Route path={"/"}>
+                    <Route index element={<UsersListPage/>}/>
+                    <Route path="register" element={<UserRegisterPage/>}/>
+                </Route>
+            </Routes>
+        </>
+    )
 }
 
 export default App
