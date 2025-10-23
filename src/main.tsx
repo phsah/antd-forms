@@ -7,16 +7,20 @@ import { BrowserRouter } from 'react-router';
 import { GoogleReCaptchaProvider } from 'react-google-recaptcha-v3';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { APP_ENV } from './env';
+import { ThemeProvider } from "./context/ThemeContext.tsx";
 
 createRoot(document.getElementById('root')!).render(
-    <Provider store={store}>
-        <GoogleReCaptchaProvider reCaptchaKey={APP_ENV.RECAPTCHA_KEY}>
-            {/* ✅ Додаємо провайдер Google OAuth */}
-            <GoogleOAuthProvider clientId={APP_ENV.GOOGLE_AUTH}>
-                <BrowserRouter>
-                    <App />
-                </BrowserRouter>
-            </GoogleOAuthProvider>
-        </GoogleReCaptchaProvider>
-    </Provider>
+    <>
+        <ThemeProvider>
+            <Provider store={store}>
+                <GoogleReCaptchaProvider reCaptchaKey={APP_ENV.RECAPTCHA_KEY}>
+                    <GoogleOAuthProvider clientId={APP_ENV.GOOGLE_AUTH}>
+                        <BrowserRouter>
+                            <App />
+                        </BrowserRouter>
+                    </GoogleOAuthProvider>
+                </GoogleReCaptchaProvider>
+            </Provider>
+        </ThemeProvider>
+    </>
 );
