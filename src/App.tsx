@@ -6,6 +6,8 @@ import UserLoginPage from "./pages/users/UserLoginPage";
 import ForgotPasswordPage from "./pages/users/UserResetPasswordPage/ForgotPasswordPage.tsx";
 import ResetPasswordPage from "./pages/users/UserResetPasswordPage/ResetPasswordPage.tsx";
 import SuccessPage from "./pages/users/UserResetPasswordPage/SuccessPage.tsx";
+import UserLayout from "./layout/UserLayout.tsx";
+import NotFoundPage from "./pages/additional/NotFoundPage.tsx";
 
 
 function App() {
@@ -13,7 +15,7 @@ function App() {
     return (
         <>
             <Routes>
-                <Route path="/" >
+                <Route path="/" element={<UserLayout />}>
                     <Route index element={<UsersListPage />}/>
                     <Route path={"register"} element={<UserRegisterPage />}/>
                     <Route path={"login"} element={<UserLoginPage />}/>
@@ -21,8 +23,8 @@ function App() {
                     <Route path="reset-password/:uid/:token" element={<ResetPasswordPage />} />
                     <Route path={"success-confirm"} element={<SuccessPage />} />
                 </Route>
+                <Route path="*" element={<NotFoundPage/>} />
             </Routes>
-
         </>
     )
 }
