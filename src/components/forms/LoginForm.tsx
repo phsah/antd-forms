@@ -1,108 +1,118 @@
-import { Form, Input, Button, type FormProps, message } from "antd";
-import { useLoginMutation, useGoogleLoginMutation } from "../../services/userService.ts";
+import { useState } from "react";
 import { useDispatch } from "react-redux";
-import { setTokens } from "../../store/authSlice.ts";
 import { Link, useNavigate } from "react-router";
-import type { ILoginRequest } from "../../types/users/ILoginRequest.ts";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
-import { GoogleLogin } from "@react-oauth/google";
+import { useGoogleLogin } from "@react-oauth/google";
+
+import { useLoginMutation, useLoginByGoogleMutation } from "../../services/userService.ts";
+import { setTokens } from "../../store/authSlice.ts";
+import InputField from "../inputs/InputField.tsx";
+import BaseButton from "../buttons/BaseButton.tsx";
+import type { ILoginRequest } from "../../types/users/ILoginRequest.ts";
+import type { IGoogleLoginRequest } from "../../types/users/IGoogleLoginRequest.ts";
 
 const LoginForm: React.FC = () => {
-    const [form] = Form.useForm();
-    const [login, { isLoading }] = useLoginMutation();
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const { executeRecaptcha } = useGoogleReCaptcha();
 
-    // Стандартний логін (username/password)
-    const onFinish: FormProps<ILoginRequest>["onFinish"] = async (values) => {
-        try {
-            if (!executeRecaptcha) return;
+    const [login, { isLoading, error : loginError }] = useLoginMutation();
+    const [loginByGoogle, { isLoading: isGoogleLoading, error : GoogleLoginError }] = useLoginByGoogleMutation();
 
-            const recaptchaToken = await executeRecaptcha("login");
+    const [formValues, setFormValues] = useState<ILoginRequest>({
+        username: "",
+        password: "",
+    });
 
-            const result = await login({ 
-                ...values, 
-                recaptcha_token: recaptchaToken 
-            }).unwrap();
+    const [errors, setErrors] = useState<string[]>([]);
 
+    const loginUseGoogle = useGoogleLogin({
+        onSuccess: async (tokenResponse) => {const model: IGoogleLoginRequest = { token: tokenResponse.access_token };
+            const result = await loginByGoogle(model).unwrap();
             dispatch(setTokens(result));
             navigate("/");
-        } catch (err: any) {
-            const errorMessage = err?.data?.detail || "Login failed";
-            console.error(errorMessage);
-            message.error(errorMessage);
+        },
+    });
+
+    const validationChange = (isValid: boolean, fieldKey: string) => {
+        if (isValid && errors.includes(fieldKey)) {
+            setErrors(errors.filter((x) => x !== fieldKey));
+        } else if (!isValid && !errors.includes(fieldKey)) {
+            setErrors((state) => [...state, fieldKey]);
         }
     };
 
-    // Google Login
-    const [googleLogin] = useGoogleLoginMutation();
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setFormValues({ ...formValues, [e.target.name]: e.target.value });
+    };
 
-    const handleGoogleSuccess = async (credentialResponse: any) => {
-        if (!credentialResponse.credential) return;
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
         if (!executeRecaptcha) return;
 
-        try {
-            const recaptchaToken = await executeRecaptcha("login");
+        const token = await executeRecaptcha("login");
+        const payload: ILoginRequest = { ...formValues, recaptcha_token: token };
 
-            const result = await googleLogin({
-            id_token: credentialResponse.credential,
-            recaptcha_token: recaptchaToken,
-            }).unwrap();
-
-            dispatch(setTokens(result));
-            navigate("/");
-        } catch (err) {
-            console.error(err);
-            message.error("Не вдалося увійти через Google");
-        }
+        const result = await login(payload).unwrap();
+        dispatch(setTokens(result));
+        navigate("/");
     };
 
     return (
-        <Form
-            form={form}
-            layout="vertical"
-            onFinish={onFinish}
-            style={{ width: "100%" }}
-        >
-            <Form.Item
-                label="User name"
+        <form onSubmit={handleSubmit} className="space-y-4">
+            {loginError && GoogleLoginError &&
+                <div className="p-4 mb-4 text-sm text-red-800 rounded-lg bg-red-50 dark:bg-gray-800 dark:text-red-400"
+                     role="alert">
+                    <span className="font-medium">Дані вказано неправильно</span>
+                </div>
+            }
+
+            <InputField
+                label="Username"
                 name="username"
-                rules={[{ required: true, message: "Please enter your email" }]}
-            >
-                <Input placeholder="johnsmith" />
-            </Form.Item>
+                placeholder="pedro"
+                value={formValues.username}
+                onChange={handleChange}
+                onValidationChange={validationChange}
+                rules={[{ rule: "required", message: "Username is required" }]}
+            />
 
-            <Form.Item
+            <InputField
                 label="Password"
+                type="password"
                 name="password"
-                rules={[{ required: true, message: "Please enter your password" }]}
+                placeholder="********"
+                value={formValues.password}
+                onChange={handleChange}
+                onValidationChange={validationChange}
+                rules={[{ rule: "required", message: "Password is required" }]}
+            />
+
+            <Link
+                to="/forgot-password"
+                className="block text-sm text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300"
             >
-                <Input.Password placeholder="********" />
-            </Form.Item>
+                Forgot password?
+            </Link>
 
-            <Link to="/forgot-password">Forgot password?</Link>
+            <BaseButton
+                type="submit"
+                className="w-full rounded-xl !bg-purple-500 dark:!bg-gray-900 text-white font-medium py-2"
+            >
+                {isLoading ? "Loading..." : "Login"}
+            </BaseButton>
 
-            <Form.Item>
-                <Button
-                    type="primary"
-                    htmlType="submit"
-                    loading={isLoading}
-                    block
-                    style={{ height: "40px", fontWeight: 600 }}
-                >
-                    Login
-                </Button>
-            </Form.Item>
-
-            {/* Кнопка Google Login без One Tap */}
-            <div style={{ display: "flex", justifyContent: "center" }}>
-                <GoogleLogin
-                    onSuccess={handleGoogleSuccess}
-                    onError={() => message.error("Помилка входу через Google")}
-                />
-            </div>
-        </Form>
+            <BaseButton
+                type="button"
+                onClick={(e) => {
+                    e.preventDefault();
+                    loginUseGoogle();
+                }}
+                className="w-full rounded-xl font-medium py-2"
+            >
+                {isGoogleLoading ? "Loading..." : "Login with Google"}
+            </BaseButton>
+        </form>
     );
 };
 

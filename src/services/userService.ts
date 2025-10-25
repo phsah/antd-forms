@@ -7,6 +7,7 @@ import type {IUserRegister} from "../types/users/IUserRegister.ts";
 import type {IResetPasswordRequest} from "../types/users/IResetPasswordRequest.ts";
 import type {ILoginRequest} from "../types/users/ILoginRequest.ts";
 import type {IResetPasswordConfirm} from "../types/users/IResetPasswordConfirm.ts";
+import type {IGoogleLoginRequest} from "../types/users/IGoogleLoginRequest.ts";
 
 export const userService = createApi({
     reducerPath: 'userService',
@@ -15,49 +16,64 @@ export const userService = createApi({
 
     endpoints: (builder) => ({
         getUsers: builder.query<IUserItem[], void>({
-            query: () => ({ url: '', method: 'GET' }),
+            query: () => {
+                return {
+                    url: '',
+                    method: 'GET'
+                };
+            },
             providesTags: ["Users"]
         }),
         register: builder.mutation<ILoginResponse, IUserRegister>({
-            query: (credentials) => ({
-                url: 'register/',
-                method: 'POST',
-                body: serialize(credentials)
-            }),
+            query: (credentials) => {
+                const formData = serialize(credentials);
+
+                return {
+                    url: 'register/',
+                    method: 'POST',
+                    body: formData
+                };
+            },
             invalidatesTags: ["Users"]
         }),
         resetPasswordRequest: builder.mutation<void, IResetPasswordRequest>({
-            query: (credentials) => ({
-                url: 'password-reset-request/',
-                method: 'POST',
-                body: serialize(credentials)
-            })
+            query: (credentials) => {
+                const formData = serialize(credentials);
+
+                return {
+                    url: 'password-reset-request/',
+                    method: 'POST',
+                    body: formData,
+                }
+            }
         }),
         resetPassword: builder.mutation<void, IResetPasswordConfirm>({
-            query: (credentials) => ({
-                url: 'password-reset-confirm/',
-                method: 'POST',
-                body: serialize(credentials)
-            })
+            query: (credentials) => {
+                const formData = serialize(credentials);
+
+                return {
+                    url: 'password-reset-confirm/',
+                    method: 'POST',
+                    body: formData,
+                }
+            }
         }),
         login: builder.mutation<ILoginResponse, ILoginRequest>({
-            query: (credentials) => ({
-                url: 'login/',
-                method: 'POST',
-                body: serialize(credentials)
-            })
+            query: (credentials) => {
+                return {
+                    url: 'login/',
+                    method: 'POST',
+                    body: credentials,
+                }
+            }
         }),
-
-        // ✅ Google Login endpoint
-        googleLogin: builder.mutation<ILoginResponse, { id_token: string; recaptcha_token: string }>({
+        loginByGoogle: builder.mutation<ILoginResponse, IGoogleLoginRequest>({
             query: (credentials) => ({
                 url: 'google-login/',
                 method: 'POST',
-                body: credentials, // ⚡ JSON, без serialize
-                headers: {
-                    'Content-Type': 'application/json', // обов’язково
-                },
+                body: credentials
             }),
+            invalidatesTags: ["Users"]
         }),
     }),
 });
@@ -68,5 +84,5 @@ export const {
     useLoginMutation,
     useResetPasswordRequestMutation,
     useResetPasswordMutation,
-    useGoogleLoginMutation, // додаємо hook для Google Login
+    useLoginByGoogleMutation,
 } = userService;
